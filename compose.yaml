@@ -53,6 +53,8 @@ services:
 
   aerospike:
     image: aerospike/aerospike-server:8.1
+    ulimits:
+      nofile: 15000   # the least Aerospike starts with; Docker 29 lowered the default to 1024
     ports:
       - "3000:3000"
     healthcheck:

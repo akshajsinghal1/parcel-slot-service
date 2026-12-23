@@ -1,7 +1,9 @@
 package dev.akshaj.parcelslots;
 
 import java.time.Duration;
+import java.util.List;
 
+import com.github.dockerjava.api.model.Ulimit;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.mssqlserver.MSSQLServerContainer;
@@ -36,10 +38,13 @@ public class TestcontainersConfiguration {
         return new GenericContainer<>(DockerImageName.parse(REDIS_IMAGE)).withExposedPorts(6379);
     }
 
+    /** Aerospike stops at startup below 15,000 open files, and Docker 29 lowered the default limit to 1,024. */
     @Bean
     GenericContainer<?> aerospikeContainer() {
         return new GenericContainer<>(DockerImageName.parse(AEROSPIKE_IMAGE))
                 .withExposedPorts(3000)
+                .withCreateContainerCmdModifier(cmd ->
+                        cmd.getHostConfig().withUlimits(List.of(new Ulimit("nofile", 15_000L, 15_000L))))
                 .waitingFor(Wait.forLogMessage(".*soon there will be cake.*", 1))
                 .withStartupTimeout(Duration.ofMinutes(2));
     }
