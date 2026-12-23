@@ -116,9 +116,13 @@ Full stack with Docker Compose. Copy `.env.example` to `.env` and set a password
 
 ```bash
 docker compose up -d --build
+
+# Tomorrow's delivery windows, each with a slotId
 curl "http://localhost:8080/api/v1/hubs/HUB-EAST-1/slots?date=$(date -u -d '+1 day' +%F)"
+
+# Hold one of them: put its slotId in place of SLOT_ID
 curl -X POST http://localhost:8080/api/v1/holds -H 'Content-Type: application/json' \
-     -H 'Idempotency-Key: demo-0001' -d '{"slotId": 1, "orderId": "ORDER-1"}'
+     -H 'Idempotency-Key: demo-0001' -d '{"slotId": SLOT_ID, "orderId": "ORDER-1"}'
 ```
 
 Running SQL Server means accepting Microsoft's SQL Server EULA (Developer edition, free for development and test).
