@@ -1,0 +1,71 @@
+spring:
+  application:
+    name: parcel-slot-service
+  datasource:
+    # trustServerCertificate is for local SQL Server containers only; use a real certificate in production.
+    url: jdbc:sqlserver://${DB_HOST:localhost}:${DB_PORT:1433};databaseName=${DB_NAME:parcelslots};encrypt=true;trustServerCertificate=true
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema; Hibernate only checks the mapping matches it
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+      group:
+        # Readiness depends only on SQL Server. Redis and Aerospike failures degrade gracefully,
+        # so they must not take pods out of the load balancer.
+        readiness:
+          include: readinessState, db
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+slots:
+  hold-ttl: PT10M
+  reaper:
+    interval: PT30S
+    batch-size: 200
+  calendar:
+    days-ahead: 14
+    cron: "0 15 0 * * *"
+    windows:
+      - "08:00-10:00"
+      - "10:00-12:00"
+      - "12:00-14:00"
+      - "14:00-16:00"
+      - "16:00-18:00"
+  cache:
+    ttl: PT30S
+  idempotency:
+    store: aerospike
+    lock-ttl: PT60S
+    retention: PT24H
+  aerospike:
+    host: ${AEROSPIKE_HOST:localhost}
+    port: ${AEROSPIKE_PORT:3000}
+    namespace: test
+    set: idempotency

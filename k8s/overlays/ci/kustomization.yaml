@@ -1,0 +1,10 @@
+# Same stack as local, with the image the CI job built and loaded into kind.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../local
+
+images:
+  - name: parcel-slot-service
+    newTag: ci

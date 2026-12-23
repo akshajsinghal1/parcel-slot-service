@@ -1,0 +1,23 @@
+# Ships the app's container logs (ECS JSON, one object per line) to Elasticsearch.
+# In Kibana, create a data view for "filebeat-*" to search them.
+filebeat.autodiscover:
+  providers:
+    - type: docker
+      templates:
+        - condition:
+            contains:
+              docker.container.image: parcel-slot-service
+          config:
+            - type: filestream
+              id: parcel-slot-service-${data.docker.container.id}
+              paths:
+                - /var/lib/docker/containers/${data.docker.container.id}/*.log
+              parsers:
+                - container: ~
+                - ndjson:
+                    target: ""
+                    overwrite_keys: true
+                    expand_keys: true
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]

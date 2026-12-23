@@ -1,0 +1,15 @@
+target/
+.git/
+.github/
+.idea/
+.vscode/
+*.iml
+.env
+ci/
+k8s/
+load/
+observability/
+scripts/
+compose.yaml
+Jenkinsfile
+README.md

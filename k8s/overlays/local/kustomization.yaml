@@ -1,0 +1,20 @@
+# The app plus throwaway SQL Server, Redis and Aerospike, for Docker Desktop's Kubernetes or kind.
+# Deploy with scripts/deploy-local.ps1, which also creates the parcel-slots-db secret.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: parcel-slots
+
+resources:
+  - namespace.yaml
+  - ../../base
+  - mssql.yaml
+  - redis.yaml
+  - aerospike.yaml
+
+patches:
+  - path: create-database.yaml
+
+images:
+  - name: parcel-slot-service
+    newTag: local

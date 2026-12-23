@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: parcel-slot-service-config
+data:
+  DB_HOST: mssql
+  DB_NAME: parcelslots
+  REDIS_HOST: redis
+  AEROSPIKE_HOST: aerospike
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs

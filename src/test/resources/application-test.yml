@@ -1,0 +1,5 @@
+slots:
+  reaper:
+    interval: PT1H   # tests call HoldExpiryReaper directly after moving the clock
+  calendar:
+    cron: "-"        # "-" disables the nightly roll-forward; the startup run still creates slots
