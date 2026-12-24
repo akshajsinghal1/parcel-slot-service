@@ -69,3 +69,5 @@ slots:
     port: ${AEROSPIKE_PORT:3000}
     namespace: test
     set: idempotency
+  shutdown:
+    drain-time: PT0S   # only useful where other replicas take over, so k8s/base/configmap.yaml sets it

@@ -27,7 +27,7 @@ spec:
       # Off because Kubernetes would set REDIS_PORT=tcp://<ip>:6379 for the redis Service, and the same for
       # aerospike. application.yml reads those names as plain port numbers, so the app would not start.
       enableServiceLinks: false
-      terminationGracePeriodSeconds: 40
+      terminationGracePeriodSeconds: 45   # 10 s for ConnectionDraining, then up to 30 s for requests still running
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -72,11 +72,6 @@ spec:
               path: /actuator/health/readiness
               port: http
             periodSeconds: 5
-          lifecycle:
-            # Let the Service stop routing to this pod before Spring starts its graceful shutdown.
-            preStop:
-              exec:
-                command: ["sh", "-c", "sleep 5"]
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

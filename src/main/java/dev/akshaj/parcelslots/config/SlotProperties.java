@@ -17,7 +17,8 @@ public record SlotProperties(
         @DefaultValue CalendarSettings calendar,
         @DefaultValue CacheSettings cache,
         @DefaultValue IdempotencySettings idempotency,
-        @DefaultValue AerospikeSettings aerospike) {
+        @DefaultValue AerospikeSettings aerospike,
+        @DefaultValue ShutdownSettings shutdown) {
 
     /** How often expired holds are swept, and how many per sweep. */
     public record ReaperSettings(
@@ -77,5 +78,9 @@ public record SlotProperties(
             @DefaultValue("3000") int port,
             @DefaultValue("test") String namespace,
             @DefaultValue("idempotency") String set) {
+    }
+
+    /** How long clients are asked to close their connections before the web server stops. Zero skips it. */
+    public record ShutdownSettings(@DefaultValue("PT0S") Duration drainTime) {
     }
 }

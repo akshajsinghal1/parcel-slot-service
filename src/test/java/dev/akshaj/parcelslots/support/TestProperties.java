@@ -20,6 +20,7 @@ public final class TestProperties {
                 new SlotProperties.CalendarSettings(14, "-", List.of("08:00-10:00", "10:00-12:00")),
                 new SlotProperties.CacheSettings(Duration.ofSeconds(30)),
                 new SlotProperties.IdempotencySettings("in-memory", Duration.ofSeconds(60), Duration.ofHours(24)),
-                new SlotProperties.AerospikeSettings("localhost", 3000, "test", "idempotency"));
+                new SlotProperties.AerospikeSettings("localhost", 3000, "test", "idempotency"),
+                new SlotProperties.ShutdownSettings(Duration.ZERO));
     }
 }
