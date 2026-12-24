@@ -89,6 +89,15 @@ update, never by cached numbers. If Redis is down, reads fall back to SQL.
 The Kubernetes readiness probe checks only SQL Server. Redis and Aerospike failures degrade the service
 gracefully, so they must not pull every pod out of the load balancer at once.
 
+### New versions without lost requests
+A deployment starts each new pod before it stops an old one, so the number of copies never drops. Stopping a pod is
+the harder part: Kubernetes only keeps *new* connections away from it. Clients go on using the ones they have open, and
+Tomcat drops requests on those as soon as its graceful shutdown begins. So a stopping replica first keeps answering for
+10 seconds with `Connection: close`, which moves its clients to other replicas (`ConnectionDraining`).
+
+`scripts/test-rolling-update.sh` replaces every copy at 200 requests per second and fails if one gets lost. Over six runs
+of 22,000 requests each, the usual `preStop` pause with graceful shutdown lost 13 of them, and this way none.
+
 ### SQL Server specifics
 - A filtered unique index (`WHERE status = 'CONFIRMED'`) allows one active booking per order while keeping
   cancelled history.
@@ -131,6 +140,10 @@ Running SQL Server means accepting Microsoft's SQL Server EULA (Developer editio
 dashboard in Grafana at http://localhost:3001. **Logs:** `docker compose --profile logging up -d`, then
 create a `filebeat-*` data view in Kibana at http://localhost:5601.
 
+![The dashboard during a five-minute load test](docs/dashboard.png)
+
+*Five minutes of `load/booking-load.js`. Holds expired after one minute in this run, so that expiry shows up too.*
+
 **Kubernetes:** turn on Kubernetes in Docker Desktop, then run `./scripts/deploy-local.ps1` followed by
 `kubectl -n parcel-slots port-forward service/parcel-slot-service 8080:80`.
 
@@ -140,15 +153,43 @@ create a `filebeat-*` data view in Kibana at http://localhost:5601.
   throwaway kind cluster with a smoke test, then publish the image to GHCR from `main`.
 - **Jenkins** (`Jenkinsfile`): start it with `docker compose --profile ci up -d --build jenkins`, open
   http://localhost:8081 and finish the setup wizard. Then create a Pipeline job from SCM with Git URL
-  `file:///workspace/parcel-slot-service`. Deploying needs a `kubeconfig` secret-file credential.
+  `file:///workspace/parcel-slot-service` and branch `*/main`. To deploy as well, let one normal build finish, run
+  `./scripts/deploy-local.ps1` once, and add a `kubeconfig` secret-file credential. Its server must be
+  `https://kubernetes.docker.internal:6443`, because 127.0.0.1 is Jenkins itself there. Then build with `DEPLOY` ticked.
+- **System tests** (`.github/workflows/system-tests.yml`): the parts above that `ci.yml` leaves out, run for real
+  when they change. They replace every copy of the app under traffic, put it through a rush hour in Kubernetes, build
+  and deploy it from Jenkins, and check that every panel of the dashboard has data and that the logs can be searched.
 
 ## Load test
 
-`load/booking-load.js` mixes 200 availability reads per second with 20 hold attempts per second:
+`load/booking-load.js` mixes 200 availability reads per second with 20 checkouts per second. After placing a hold,
+shoppers pay, pay and cancel, give up, or just leave, and some send the same request twice:
 
 ```bash
 docker run --rm -i --network parcel-slots_default -e BASE_URL=http://app:8080 grafana/k6:2.3.0 run - < load/booking-load.js
 ```
+
+Five minutes of it on a 4-CPU GitHub machine, which also ran the databases, came to 75,024 requests with none failed
+and a p95 of 3 ms. `scripts/check-capacity.sql` then found no overbooked slot, and every reserved unit belonged to
+exactly one hold or booking.
+
+`scripts/test-autoscaling.py` puts the app in Kubernetes through a rush hour, with a new version going out in the
+middle of it. It needs metrics-server in the cluster. One run on a 4-CPU GitHub machine, which also ran the databases
+and the load generator:
+
+| phase | requests per second | copies | median | p95 | failed | not sent |
+|---|---|---|---|---|---|---|
+| quiet | 51 | 2 to 3 | 2.3 ms | 10.4 ms | 0 | 7 |
+| ramp | 536 | 3 to 5 | 2.1 ms | 111.4 ms | 0 | 671 |
+| rush | 1025 | 5 to 6 | 1.3 ms | 11.3 ms | 0 | 139 |
+| deploy | 1010 | 6 to 6 | 14.9 ms | 151.7 ms | 0 | 2790 |
+| quiet-again | 51 | 6 to 2 | 1.6 ms | 3.5 ms | 0 | 0 |
+
+*Not sent* counts shoppers that k6 had to skip because the app answered too slowly at that moment. The deployment is the
+hardest part, because six new copies start on the same four CPUs. Over seven runs, its p95 was between 105 and 294 ms.
+
+These tests found two mistakes, which are fixed now. `deployment.yaml` asked for 2 copies, so deploying during the rush
+cut the app from 6 copies to 2. And a stopping copy could lose a request, which happened to 2 of 456,801 in one run.
 
 ## Next steps
 
