@@ -5,7 +5,8 @@ metadata:
   labels:
     app.kubernetes.io/name: parcel-slot-service
 spec:
-  replicas: 2
+  # No replicas here: the autoscaler in hpa.yaml owns the number of copies. With a number in this file,
+  # every kubectl apply would set it again, even in the middle of a rush.
   selector:
     matchLabels:
       app.kubernetes.io/name: parcel-slot-service
