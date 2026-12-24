@@ -1,0 +1,18 @@
+<!-- Google's copy of Maven Central, about a day behind the original. Central answers "429 Too Many Requests" to some of
+     the machines that GitHub Actions runs on, however long they wait, so builds failed at random. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+    <mirrors>
+        <mirror>
+            <id>google-maven-central</id>
+            <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+            <mirrorOf>central</mirrorOf>
+        </mirror>
+        <!-- Comes from Maven's own settings, which this file replaces: never download over plain HTTP. -->
+        <mirror>
+            <id>maven-default-http-blocker</id>
+            <url>http://0.0.0.0/</url>
+            <mirrorOf>external:http:*</mirrorOf>
+            <blocked>true</blocked>
+        </mirror>
+    </mirrors>
+</settings>
