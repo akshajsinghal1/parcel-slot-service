@@ -8,3 +8,14 @@ resources:
 images:
   - name: parcel-slot-service
     newTag: ci
+
+# GitHub's machines for private repositories have 2 CPUs, and kind's own pods request almost one.
+# With the local request of 500m the stack asks for 2.1, so one app pod would never be scheduled.
+patches:
+  - target:
+      kind: StatefulSet
+      name: mssql
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
