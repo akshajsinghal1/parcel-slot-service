@@ -72,14 +72,14 @@ jobs:
         run: |
           kubectl -n parcel-slots port-forward service/parcel-slot-service 8080:80 &
           sleep 5
-          curl -fsS http://localhost:8080/actuator/health/readiness
+          curl -fsS -w '\n' http://localhost:8080/actuator/health/readiness
           # Overall health as well: the service keeps running without Redis or Aerospike, so readiness
           # alone would not show that one of them is down.
-          curl -fsS http://localhost:8080/actuator/health
-          curl -fsS http://localhost:8080/api/v1/hubs
+          curl -fsS -w '\n' http://localhost:8080/actuator/health
+          curl -fsS -w '\n' http://localhost:8080/api/v1/hubs
           DATE=$(date -u -d '+2 days' +%F)
           SLOT=$(curl -fsS "http://localhost:8080/api/v1/hubs/HUB-EAST-1/slots?date=$DATE" | jq '.[0].slotId')
-          curl -fsS -X POST http://localhost:8080/api/v1/holds \
+          curl -fsS -w '\n' -X POST http://localhost:8080/api/v1/holds \
             -H 'Content-Type: application/json' \
             -H "Idempotency-Key: ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             -d "{\"slotId\": ${SLOT}, \"orderId\": \"CI-${GITHUB_RUN_ID}\"}"
