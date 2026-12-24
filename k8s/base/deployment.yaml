@@ -23,6 +23,9 @@ spec:
         prometheus.io/path: /actuator/prometheus
         prometheus.io/port: "8080"
     spec:
+      # Off because Kubernetes would set REDIS_PORT=tcp://<ip>:6379 for the redis Service, and the same for
+      # aerospike. application.yml reads those names as plain port numbers, so the app would not start.
+      enableServiceLinks: false
       terminationGracePeriodSeconds: 40
       securityContext:
         runAsNonRoot: true
